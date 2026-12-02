@@ -33,15 +33,28 @@ document.querySelectorAll('.js-signup').forEach(f => f.addEventListener('submit'
   location.href = 'mailto:hello@renderly.art?subject=' + encodeURIComponent('Join the Renderly list') + '&body=' + encodeURIComponent('Please add ' + f.email.value.trim() + ' to the Renderly list.');
   f.classList.add('sent');
 }));
-// Enquiry: sin servidor, abre el correo con los datos rellenados. MAQUETA: cambiar por Formspree / Web3Forms.
-document.querySelectorAll('.js-enquiry').forEach(f => f.addEventListener('submit', e => {
+// Enquiry: se envía a Formspree (formulario "Start a project" → hello@renderly.art). Si falla, se ofrece el correo.
+document.querySelectorAll('.js-enquiry').forEach(f => f.addEventListener('submit', async e => {
   e.preventDefault();
+  if (f.dataset.busy) return;
+  if (f._gotcha && f._gotcha.value) return;            // trampa anti-spam
   const ok = f.name.value.trim() && validEmail(f.email.value.trim()) && f.msg.value.trim() && f.consent.checked;
   f.classList.toggle('invalid', !ok);
   if (!ok) return;
-  const body = `Name: ${f.name.value}\nEmail: ${f.email.value}\nNeed: ${f.type.value}\nEngine: ${f.engine.value}\nBudget: ${f.budget.value}\nTimeline: ${f.when.value}\n\n${f.msg.value}`;
-  location.href = 'mailto:hello@renderly.art?subject=' + encodeURIComponent('Project enquiry — ' + f.type.value) + '&body=' + encodeURIComponent(body);
-  f.classList.add('sent');
+  const btn = f.querySelector('button[type="submit"]'), label = btn.textContent;
+  f.dataset.busy = 1; btn.disabled = true; btn.textContent = 'Sending…'; f.classList.remove('failed');
+  const data = { name: f.name.value.trim(), email: f.email.value.trim(), need: f.type.value, engine: f.engine.value,
+                 budget: f.budget.value, timeline: f.when.value, message: f.msg.value.trim(),
+                 _subject: 'Project enquiry — ' + f.type.value + ' — ' + f.name.value.trim() };
+  try {
+    const r = await fetch('https://formspree.io/f/xbgonbyd', { method: 'POST', headers: { 'Accept': 'application/json', 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
+    if (!r.ok) throw new Error(r.status);
+    f.classList.add('sent');
+  } catch (err) {
+    f.classList.add('failed');
+  } finally {
+    delete f.dataset.busy; btn.disabled = false; btn.textContent = label;
+  }
 }));
 } catch (e) { /* bloque sin sus elementos en esta página */ }
 

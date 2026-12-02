@@ -661,3 +661,5 @@ a.inline:hover{color:var(--honey);border-color:var(--honey)}
 
 /* v17c · CTA de Gumroad en lugar del formulario mailto */
 .gum-cta{display:flex;flex-direction:column;align-items:flex-start}
+.err-send{display:none;color:#e8a49a;font-size:.9rem}
+.cform.failed .err-send{display:block}
